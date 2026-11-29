@@ -23,6 +23,7 @@
         .header { background: var(--card); padding: 16px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 12px; }
         h1 { margin: 0 0 4px; font-size: 1.25rem; color: var(--primary); }
         .sub { margin: 0; font-size: 0.85rem; color: var(--muted); }
+        .cycle-badge { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 999px; background: #eff6ff; color: var(--primary); font-size: 0.8rem; font-weight: 600; }
         .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
         input, select, button { font-size: 0.95rem; border-radius: 8px; }
         input[type="month"], input[type="text"], input[type="number"], select {
@@ -67,6 +68,7 @@
     <div class="header">
         <h1>Chấm Công & Tính Lương</h1>
         <p class="sub">Chưa chấm công = 0 VNĐ • Chấm tới đâu tính tới đó</p>
+        <div class="cycle-badge" id="cycleLabel">Kỳ chốt công: 26/09/2026 – 25/10/2026</div>
         <div class="toolbar">
             <input type="month" id="monthPicker" value="2026-10" onchange="loadMonth()">
             <button class="btn-danger" onclick="resetMonth()">Đặt lại (0 công)</button>
@@ -182,7 +184,7 @@
     </div>
 
     <div class="panel">
-        <div class="panel-title"><span>3. Chấm công từng ngày</span></div>
+        <div class="panel-title"><span>3. Chấm công từng ngày (Chốt ngày 25)</span></div>
         <div id="daysList"></div>
     </div>
 </div>
@@ -204,22 +206,36 @@
         return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " VNĐ";
     }
     function keyOf() {
-        return "cc_luong_v4_" + (document.getElementById("monthPicker").value || "2026-10");
+        return "cc_luong_chot25_" + (document.getElementById("monthPicker").value || "2026-10");
     }
     function toggleSection(id) {
         const el = document.getElementById(id);
         el.style.display = (el.style.display === "none") ? "block" : "none";
     }
 
-    function genMonth(ym) {
+    function fmtFullDate(dt) {
+        const dd = String(dt.getDate()).padStart(2, "0");
+        const mm = String(dt.getMonth() + 1).padStart(2, "0");
+        const yyyy = dt.getFullYear();
+        return `${dd}/${mm}/${yyyy}`;
+    }
+
+    // Kỳ chốt ngày 25: từ ngày 26 tháng trước đến ngày 25 của tháng được chọn
+    function genCycleMonth(ym) {
         const [y, m] = ym.split("-").map(Number);
-        const count = new Date(y, m, 0).getDate();
+        const startDate = new Date(y, m - 2, 26);
+        const endDate = new Date(y, m - 1, 25);
+
+        document.getElementById("cycleLabel").textContent =
+            `Kỳ chốt công: ${fmtFullDate(startDate)} – ${fmtFullDate(endDate)}`;
+
         const res = [];
-        for (let d = 1; d <= count; d++) {
-            const dt = new Date(y, m - 1, d);
-            const wd = dt.getDay();
+        for (let cur = new Date(startDate); cur <= endDate; cur.setDate(cur.getDate() + 1)) {
+            const wd = cur.getDay();
+            const dd = String(cur.getDate()).padStart(2, "0");
+            const mm = String(cur.getMonth() + 1).padStart(2, "0");
             res.push({
-                dateStr: `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`,
+                dateStr: `${dd}/${mm}`,
                 wdName: WD[wd],
                 isSun: wd === 0,
                 work: "0",
@@ -308,7 +324,7 @@
 
     function resetMonth() {
         const ym = document.getElementById("monthPicker").value || "2026-10";
-        items = genMonth(ym);
+        items = genCycleMonth(ym);
         renderDays();
         recalcAll();
     }
@@ -358,11 +374,12 @@
             cfg[id] = document.getElementById(id).value;
         }
         localStorage.setItem(keyOf(), JSON.stringify({ cfg, items }));
-        alert("Đã lưu dữ liệu tháng " + document.getElementById("monthPicker").value);
+        alert("Đã lưu dữ liệu kỳ chốt ngày 25 (" + document.getElementById("monthPicker").value + ")");
     }
 
     function loadMonth() {
         const ym = document.getElementById("monthPicker").value || "2026-10";
+        const cycleItems = genCycleMonth(ym);
         const raw = localStorage.getItem(keyOf());
         if (raw) {
             const p = JSON.parse(raw);
@@ -373,9 +390,9 @@
                     }
                 }
             }
-            items = p.items || genMonth(ym);
+            items = (Array.isArray(p.items) && p.items.length === cycleItems.length) ? p.items : cycleItems;
         } else {
-            items = genMonth(ym);
+            items = cycleItems;
         }
         renderDays();
         recalcAll();
