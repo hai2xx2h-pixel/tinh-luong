@@ -50,17 +50,32 @@
         .field label { font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
         .sub-total-bar { margin-top: 10px; padding: 10px 12px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; display: flex; justify-content: space-between; font-weight: 700; font-size: 0.92rem; }
 
-        .day-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #fafcff; }
+        .day-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #fafcff; transition: background 0.2s, opacity 0.2s; }
         .day-card.active-day { background: #f0fdf4; border-color: #bbf7d0; }
-        .day-card.off-day { background: #fff7ed; border-color: #fed7aa; }
+        .day-card.sun-day { background: #fff7ed; border-color: #fed7aa; }
         .day-card.leave-day { background: #fefce8; border-color: #fde047; }
+        .day-card.locked-day {
+            background: #cbd5e1;
+            border-color: #94a3b8;
+            color: #475569;
+            opacity: 0.65;
+            user-select: none;
+        }
+        .day-card.locked-day select,
+        .day-card.locked-day input,
+        .day-card.locked-day button {
+            background: #e2e8f0;
+            color: #64748b;
+            border-color: #cbd5e1;
+            cursor: not-allowed;
+        }
+        .day-card.locked-day .day-pay { color: #64748b; }
+
         .day-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
         .day-date { font-weight: 700; font-size: 0.95rem; }
         .day-pay { font-size: 0.82rem; font-weight: 700; color: var(--primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-        .day-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; justify-content: space-between; margin-bottom: 8px; }
-        .day-controls select { flex: 1; min-width: 170px; padding: 7px 8px; font-size: 0.88rem; }
-        .cab-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; background: #eff6ff; border: 1px solid #bfdbfe; font-size: 0.85rem; font-weight: 600; color: var(--primary); cursor: pointer; user-select: none; }
-        .cab-toggle input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
+        .day-controls { display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 8px; }
+        .day-controls select { width: 100%; padding: 8px 10px; font-size: 0.9rem; }
         .day-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
         .mini-field { display: flex; flex-direction: column; }
         .mini-field span { font-size: 0.74rem; color: var(--muted); margin-bottom: 3px; }
@@ -76,18 +91,14 @@
         <div class="cycle-badge" id="cycleLabel">Kỳ chốt công: 26/09/2026 – 25/10/2026</div>
         <div class="toolbar">
             <input type="month" id="monthPicker" value="2026-10" onchange="loadMonth()">
-            <select id="shiftMode" onchange="onShiftModeChange()">
-                <option value="normal">Ca thường (nghỉ CN)</option>
-                <option value="caB">Có làm Ca B (nghỉ T2)</option>
-            </select>
-            <button class="btn-danger" onclick="resetMonth()">Đặt lại</button>
+            <button class="btn-danger" onclick="resetMonth()">Đặt lại (0 công)</button>
             <button class="btn-primary" onclick="saveMonth()">Lưu tháng</button>
         </div>
     </div>
 
     <div class="summary">
         <div class="box">
-            <div class="label" id="sDaysLabel">Tổng ngày công</div>
+            <div class="label">Tổng ngày công</div>
             <div class="val" id="sDays">0 công</div>
         </div>
         <div class="box">
@@ -193,7 +204,7 @@
     </div>
 
     <div class="panel">
-        <div class="panel-title"><span id="daysPanelTitle">3. Chấm công từng ngày (Chốt ngày 25)</span></div>
+        <div class="panel-title"><span>3. Chấm công từng ngày (Chốt ngày 25)</span></div>
         <div id="daysList"></div>
     </div>
 </div>
@@ -216,10 +227,7 @@
         return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " VNĐ";
     }
     function keyOf() {
-        return "cc_luong_v6_" + (document.getElementById("monthPicker").value || "2026-10");
-    }
-    function isCaBMode() {
-        return document.getElementById("shiftMode").value === "caB";
+        return "cc_luong_v7_" + (document.getElementById("monthPicker").value || "2026-10");
     }
     function toggleSection(id) {
         const el = document.getElementById(id);
@@ -234,18 +242,16 @@
     }
 
     function getWorkValue(type) {
-        if (type === "work_1" || type === "paid_leave") return 1;
+        if (type === "work_1" || type === "paid_leave" || type === "ca_b") return 1;
         if (type === "work_05") return 0.5;
         return 0;
     }
 
-    function updateCycleBadge(ym) {
-        const [y, m] = ym.split("-").map(Number);
-        const startDate = new Date(y, m - 2, 26);
-        const endDate = new Date(y, m - 1, 25);
-        const modeText = isCaBMode() ? "Ca B (nghỉ T2)" : "Ca thường (nghỉ CN)";
-        document.getElementById("cycleLabel").textContent =
-            `Kỳ chốt công: ${fmtFullDate(startDate)} – ${fmtFullDate(endDate)} • ${modeText}`;
+    // Kiểm tra xem ngày thứ i có bị khóa do Chủ nhật ngay trước đó làm Ca B hay không
+    function isLockedByPrevCaB(i) {
+        if (i <= 0) return false;
+        const prev = items[i - 1];
+        return (prev.isSun || prev.wdName === "CN") && prev.workType === "ca_b";
     }
 
     function genCycleMonth(ym) {
@@ -253,7 +259,8 @@
         const startDate = new Date(y, m - 2, 26);
         const endDate = new Date(y, m - 1, 25);
 
-        updateCycleBadge(ym);
+        document.getElementById("cycleLabel").textContent =
+            `Kỳ chốt công: ${fmtFullDate(startDate)} – ${fmtFullDate(endDate)}`;
 
         const res = [];
         for (let cur = new Date(startDate); cur <= endDate; cur.setDate(cur.getDate() + 1)) {
@@ -264,9 +271,7 @@
                 dateStr: `${dd}/${mm}`,
                 wdName: WD[wd],
                 isSun: wd === 0,
-                isMon: wd === 1,
                 workType: "none",
-                isCaB: false,
                 otNorm: 0,
                 otSun: 0,
                 night: 0
@@ -283,84 +288,73 @@
         return (dailyRate * w) + (hrRate * 1.5 * otN) + (hrRate * 2.0 * otS) + (hrRate * 0.3 * ng);
     }
 
-    function onShiftModeChange() {
-        const ym = document.getElementById("monthPicker").value || "2026-10";
-        updateCycleBadge(ym);
-        renderDays();
-        recalcAll();
-    }
-
     function renderDays() {
         const base = num("cBase");
         const std = parseFloat(document.getElementById("cStd").value) || 25;
         const hrRate = num("cHour");
         const dailyRate = base / std;
-        const caBOn = isCaBMode();
 
         const wrap = document.getElementById("daysList");
         wrap.innerHTML = items.map((it, i) => {
             const isSun = it.isSun || it.wdName === "CN";
-            const isMon = it.isMon || it.wdName === "T2";
-            const isOffDay = caBOn ? isMon : isSun;
-
-            const w = getWorkValue(it.workType);
-            const hasActivity = w > 0 || (caBOn && isSun && it.isCaB) || (it.otNorm > 0) || (it.otSun > 0) || (it.night > 0);
-            const isLeave = it.workType === "unpaid_keep" || it.workType === "unpaid_lose" || it.workType === "paid_leave";
-            const dayEarned = getDayEarned(it, dailyRate, hrRate);
+            const isLocked = isLockedByPrevCaB(i);
+            const w = isLocked ? 0 : getWorkValue(it.workType);
+            const hasActivity = !isLocked && (w > 0 || (it.otNorm > 0) || (it.otSun > 0) || (it.night > 0));
+            const isLeave = !isLocked && (it.workType === "unpaid_keep" || it.workType === "unpaid_lose" || it.workType === "paid_leave");
+            const dayEarned = isLocked ? 0 : getDayEarned(it, dailyRate, hrRate);
 
             let cardClass = "";
-            if (isLeave) cardClass = "leave-day";
+            if (isLocked) cardClass = "locked-day";
+            else if (isLeave) cardClass = "leave-day";
             else if (hasActivity) cardClass = "active-day";
-            else if (isOffDay) cardClass = "off-day";
+            else if (isSun) cardClass = "sun-day";
 
-            // Chỉ hiện ô tích Ca B khi đang bật chế độ Ca B VÀ đúng ngày Chủ nhật
-            const caBHtml = (caBOn && isSun) ? `
-                <label class="cab-toggle">
-                    <input type="checkbox" ${it.isCaB ? "checked" : ""} onchange="upd(${i}, 'isCaB', this.checked)">
-                    Làm Ca B
-                </label>
-            ` : "";
+            const caBOption = isSun
+                ? `<option value="ca_b" ${it.workType === "ca_b" ? "selected" : ""}>Làm Ca B (1 công)</option>`
+                : "";
+
+            const dis = isLocked ? "disabled" : "";
 
             return `
             <div class="day-card ${cardClass}">
                 <div class="day-top">
-                    <span class="day-date">${it.dateStr} (${it.wdName}${isOffDay ? " - Nghỉ ca" : ""})</span>
-                    <span class="day-pay">+${money(dayEarned)}</span>
+                    <span class="day-date">${it.dateStr} (${it.wdName}${isLocked ? " - Nghỉ bù Ca B" : ""})</span>
+                    <span class="day-pay">${isLocked ? "Đã khóa" : "+" + money(dayEarned)}</span>
                 </div>
                 <div class="day-controls">
-                    <select onchange="upd(${i}, 'workType', this.value)">
-                        <option value="none" ${it.workType === "none" ? "selected" : ""}>Chưa chấm / Nghỉ (0)</option>
+                    <select ${dis} onchange="upd(${i}, 'workType', this.value)">
+                        <option value="none" ${it.workType === "none" ? "selected" : ""}>${isLocked ? "Nghỉ bù Ca B (không chấm công)" : "Chưa chấm / Nghỉ (0)"}</option>
                         <option value="work_1" ${it.workType === "work_1" ? "selected" : ""}>Đủ công (1)</option>
+                        ${caBOption}
                         <option value="work_05" ${it.workType === "work_05" ? "selected" : ""}>Nửa công (0.5)</option>
                         <option value="paid_leave" ${it.workType === "paid_leave" ? "selected" : ""}>Nghỉ phép (1 công)</option>
                         <option value="unpaid_keep" ${it.workType === "unpaid_keep" ? "selected" : ""}>Nghỉ KL (giữ chuyên cần)</option>
                         <option value="unpaid_lose" ${it.workType === "unpaid_lose" ? "selected" : ""}>Nghỉ KL (mất chuyên cần)</option>
                     </select>
-                    ${caBHtml}
                 </div>
                 <div class="day-inputs">
                     <div class="mini-field">
                         <span>OT thường (h)</span>
-                        <input type="number" min="0" step="0.5" value="${it.otNorm}" onchange="upd(${i}, 'otNorm', parseFloat(this.value)||0)">
+                        <input type="number" min="0" step="0.5" value="${isLocked ? 0 : it.otNorm}" ${dis} onchange="upd(${i}, 'otNorm', parseFloat(this.value)||0)">
                         <div class="quick-add">
-                            <button class="btn-mini" onclick="addHr(${i}, 'otNorm', 1)">+1h</button>
-                            <button class="btn-mini" onclick="addHr(${i}, 'otNorm', 2)">+2h</button>
+                            <button class="btn-mini" ${dis} onclick="addHr(${i}, 'otNorm', 1)">+1h</button>
+                            <button class="btn-mini" ${dis} onclick="addHr(${i}, 'otNorm', 2)">+2h</button>
                         </div>
                     </div>
                     <div class="mini-field">
                         <span>OT ngày nghỉ (h)</span>
-                        <input type="number" min="0" step="0.5" value="${it.otSun}" onchange="upd(${i}, 'otSun', parseFloat(this.value)||0)">
+                        <input type="number" min="0" step="0.5" value="${isLocked ? 0 : it.otSun}" ${dis} onchange="upd(${i}, 'otSun', parseFloat(this.value)||0)">
                         <div class="quick-add">
-                            <button class="btn-mini" onclick="addHr(${i}, 'otSun', 4)">+4h</button>
-                            <button class="btn-mini" onclick="addHr(${i}, 'otSun', 8)">+8h</button>
+                            <button class="btn-mini" ${dis} onclick="addHr(${i}, 'otSun', 4)">+4h</button>
+                            <button class="btn-mini" ${dis} onclick="addHr(${i}, 'otSun', 8)">+8h</button>
                         </div>
                     </div>
                     <div class="mini-field">
                         <span>Ca đêm (h)</span>
-                        <input type="number" min="0" step="0.5" value="${it.night}" onchange="upd(${i}, 'night', parseFloat(this.value)||0)">
+                        <input type="number" min="0" step="0.5" value="${isLocked ? 0 : it.night}" ${dis} onchange="upd(${i}, 'night', parseFloat(this.value)||0)">
                         <div class="quick-add">
-                            <button class="btn-mini" onclick="addHr(${i}, 'night', 7)">+7h</button>
-                            <button class="btn-mini" onclick="addHr(${i}, 'night', 8)">+8h</button>
+                            <button class="btn-mini" ${dis} onclick="addHr(${i}, 'night', 7)">+7h</button>
+                            <button class="btn-mini" ${dis} onclick="addHr(${i}, 'night', 8)">+8h</button>
                         </div>
                     </div>
                 </div>
@@ -370,12 +364,23 @@
     }
 
     function upd(i, k, v) {
+        if (isLockedByPrevCaB(i)) return;
         items[i][k] = v;
+
+        // Nếu Chủ nhật chọn Làm Ca B -> tự động xóa dữ liệu ngày Thứ 2 ngay sau đó
+        if (k === "workType" && v === "ca_b" && i + 1 < items.length) {
+            items[i + 1].workType = "none";
+            items[i + 1].otNorm = 0;
+            items[i + 1].otSun = 0;
+            items[i + 1].night = 0;
+        }
+
         renderDays();
         recalcAll();
     }
 
     function addHr(i, k, delta) {
+        if (isLockedByPrevCaB(i)) return;
         items[i][k] = (parseFloat(items[i][k]) || 0) + delta;
         renderDays();
         recalcAll();
@@ -394,44 +399,40 @@
         const hrRate = num("cHour");
         const std = parseFloat(document.getElementById("cStd").value) || 25;
         const ded = num("cDed");
-        const caBOn = isCaBMode();
 
         let allowStdTotal = 0;
-        for (const id of ALLOW_IDS) {
-            if (id === "aShiftB" && !caBOn) continue;
-            allowStdTotal += num(id);
-        }
+        for (const id of ALLOW_IDS) allowStdTotal += num(id);
         document.getElementById("allowSubTotal").textContent = money(allowStdTotal);
 
         let proratedStd = 0;
         for (const id of PRORATED_ALLOW_IDS) proratedStd += num(id);
 
         let days = 0, caBDays = 0, unpaidLoseDays = 0, otN = 0, otS = 0, ng = 0;
-        for (const it of items) {
-            const isSun = it.isSun || it.wdName === "CN";
+        for (let i = 0; i < items.length; i++) {
+            if (isLockedByPrevCaB(i)) continue;
+            const it = items[i];
             days += getWorkValue(it.workType);
-            if (caBOn && isSun && it.isCaB) caBDays += 1;
+            if (it.workType === "ca_b") caBDays += 1;
             if (it.workType === "unpaid_lose") unpaidLoseDays += 1;
             otN += parseFloat(it.otNorm) || 0;
             otS += parseFloat(it.otSun) || 0;
             ng += parseFloat(it.night) || 0;
         }
 
-        const hasAnyWork = days > 0 || caBDays > 0 || otN > 0 || otS > 0 || ng > 0;
+        const hasAnyWork = days > 0 || otN > 0 || otS > 0 || ng > 0;
         const ratio = days / std;
 
         const workPay = base * ratio;
         const otherAllowEarned = proratedStd * ratio;
         const attendEarned = (days > 0 && unpaidLoseDays === 0) ? num("aAttend") : 0;
-        const shiftBEarned = (caBOn && caBDays > 0) ? num("aShiftB") : 0;
+        const shiftBEarned = (caBDays > 0) ? num("aShiftB") : 0;
         const allowEarned = otherAllowEarned + attendEarned + shiftBEarned;
 
         const otPay = (hrRate * 1.5 * otN) + (hrRate * 2.0 * otS) + (hrRate * 0.3 * ng);
         const totalDed = hasAnyWork ? ((ins * 0.105) + ded) : 0;
         const net = hasAnyWork ? Math.max(0, workPay + allowEarned + otPay - totalDed) : 0;
 
-        document.getElementById("sDaysLabel").textContent = caBOn ? "Ngày công / CN Ca B" : "Tổng ngày công";
-        document.getElementById("sDays").textContent = caBOn ? `${days} công • ${caBDays} Ca B` : `${days} công`;
+        document.getElementById("sDays").textContent = caBDays > 0 ? `${days} công (${caBDays} Ca B)` : `${days} công`;
         document.getElementById("sHours").textContent = `${otN + otS}h OT / ${ng}h đêm`;
         document.getElementById("sWorkPay").textContent = money(workPay);
         document.getElementById("sAllowTotal").textContent = money(allowEarned);
@@ -447,21 +448,16 @@
         for (const id of ALL_CFG_IDS) {
             cfg[id] = document.getElementById(id).value;
         }
-        const shiftMode = document.getElementById("shiftMode").value;
-        localStorage.setItem(keyOf(), JSON.stringify({ cfg, shiftMode, items }));
+        localStorage.setItem(keyOf(), JSON.stringify({ cfg, items }));
         alert("Đã lưu dữ liệu kỳ chốt ngày 25 (" + document.getElementById("monthPicker").value + ")");
     }
 
     function loadMonth() {
         const ym = document.getElementById("monthPicker").value || "2026-10";
+        const cycleItems = genCycleMonth(ym);
         const raw = localStorage.getItem(keyOf());
         if (raw) {
             const p = JSON.parse(raw);
-            if (p.shiftMode) {
-                document.getElementById("shiftMode").value = p.shiftMode;
-            } else {
-                document.getElementById("shiftMode").value = "normal";
-            }
             if (p.cfg) {
                 for (const id of ALL_CFG_IDS) {
                     if (p.cfg[id] !== undefined && document.getElementById(id)) {
@@ -469,11 +465,9 @@
                     }
                 }
             }
-            const cycleItems = genCycleMonth(ym);
             items = (Array.isArray(p.items) && p.items.length === cycleItems.length) ? p.items : cycleItems;
         } else {
-            document.getElementById("shiftMode").value = "normal";
-            items = genCycleMonth(ym);
+            items = cycleItems;
         }
         renderDays();
         recalcAll();
