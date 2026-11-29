@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Chấm Công & Lương">
+    <title>Chấm Công & Lương</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --accent-bg: #eff6ff;
+        }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); padding: 12px; padding-bottom: 40px; }
+        .app { max-width: 720px; margin: 0 auto; }
+        .header { background: var(--card); padding: 16px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 12px; }
+        h1 { margin: 0 0 4px; font-size: 1.25rem; color: var(--primary); }
+        .sub { margin: 0; font-size: 0.85rem; color: var(--muted); }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+        input, select, button { font-size: 0.95rem; border-radius: 8px; }
+        input[type="month"], input[type="text"], input[type="number"], select {
+            padding: 9px 10px; border: 1px solid var(--border); background: #fff; color: var(--text);
+        }
+        button { padding: 9px 12px; border: none; font-weight: 600; cursor: pointer; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:active { background: var(--primary-dark); }
+        .btn-soft { background: #e2e8f0; color: var(--text); }
+        .btn-mini { padding: 5px 8px; font-size: 0.78rem; background: #eff6ff; color: var(--primary); border: 1px solid #bfdbfe; }
+
+        .summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+        .box { background: var(--card); padding: 12px; border-radius: 12px; border: 1px solid var(--border); }
+        .box .label { font-size: 0.78rem; color: var(--muted); }
+        .box .val { font-size: 1.08rem; font-weight: 700; margin-top: 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .box.total { grid-column: span 2; background: var(--accent-bg); border-color: #93c5fd; color: var(--primary); }
+        .box.total .val { font-size: 1.3rem; }
+
+        .panel { background: var(--card); padding: 14px; border-radius: 14px; border: 1px solid var(--border); margin-bottom: 12px; }
+        .panel-title { font-weight: 700; font-size: 0.98rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+        .field { display: flex; flex-direction: column; }
+        .field label { font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+
+        .day-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #fafcff; }
+        .day-card.sun { background: #fff7ed; border-color: #fed7aa; }
+        .day-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .day-date { font-weight: 700; font-size: 0.95rem; }
+        .day-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .mini-field { display: flex; flex-direction: column; }
+        .mini-field span { font-size: 0.74rem; color: var(--muted); margin-bottom: 3px; }
+        .mini-field input { width: 100%; padding: 7px 8px; font-size: 0.9rem; }
+        .quick-add { display: flex; gap: 6px; margin-top: 4px; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="header">
+        <h1>Chấm Công & Tính Lương</h1>
+        <p class="sub">Tối ưu cho điện thoại • Tự lưu dữ liệu theo từng tháng</p>
+        <div class="toolbar">
+            <input type="month" id="monthPicker" value="2026-10" onchange="loadMonth()">
+            <button class="btn-soft" onclick="fillWorkdays()">Điền công T2-T7</button>
+            <button class="btn-primary" onclick="saveMonth()">Lưu tháng</button>
+        </div>
+    </div>
+
+    <div class="summary">
+        <div class="box">
+            <div class="label">Tổng ngày công</div>
+            <div class="val" id="sDays">0</div>
+        </div>
+        <div class="box">
+            <div class="label">Tổng giờ OT / Ca đêm</div>
+            <div class="val" id="sHours">0h</div>
+        </div>
+        <div class="box">
+            <div class="label">Lương công + Phụ cấp</div>
+            <div class="val" id="sBaseAll">0</div>
+        </div>
+        <div class="box">
+            <div class="label">Tiền OT & Ca đêm</div>
+            <div class="val" id="sOtAll">0</div>
+        </div>
+        <div class="box total">
+            <div class="label">Thực lĩnh ước tính (đã trừ BHXH 10.5% & Phí CĐ)</div>
+            <div class="val" id="sNet">0 VNĐ</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title">
+            <span>Cấu hình lương</span>
+            <button class="btn-mini" onclick="toggleConfig()">Ẩn / Hiện</button>
+        </div>
+        <div id="configBody" class="grid-2">
+            <div class="field">
+                <label>Lương cơ bản (VNĐ)</label>
+                <input type="text" id="cBase" value="5,600,000" onkeyup="fmtInput(this); calc();">
+            </div>
+            <div class="field">
+                <label>Lương đóng BHXH (VNĐ)</label>
+                <input type="text" id="cIns" value="7,400,000" onkeyup="fmtInput(this); calc();">
+            </div>
+            <div class="field">
+                <label>Đơn giá 1h làm thường (VNĐ)</label>
+                <input type="text" id="cHour" value="37,000" onkeyup="fmtInput(this); calc();">
+            </div>
+            <div class="field">
+                <label>Ngày công chuẩn</label>
+                <input type="number" id="cStd" value="26" min="1" max="31" step="0.5" onchange="calc()">
+            </div>
+            <div class="field">
+                <label>Tổng phụ cấp & thưởng (VNĐ)</label>
+                <input type="text" id="cAllow" value="4,082,350" onkeyup="fmtInput(this); calc();">
+            </div>
+            <div class="field">
+                <label>Khấu trừ khác: Phí CĐ... (VNĐ)</label>
+                <input type="text" id="cDed" value="30,000" onkeyup="fmtInput(this); calc();">
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title"><span>Chấm công từng ngày</span></div>
+        <div id="daysList"></div>
+    </div>
+</div>
+
+<script>
+    const WD = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+    let items = [];
+
+    function fmtInput(el) {
+        const d = el.value.replace(/\D/g, "");
+        el.value = d.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+    function num(id) {
+        return Number(document.getElementById(id).value.replace(/,/g, "")) || 0;
+    }
+    function money(n) {
+        return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " VNĐ";
+    }
+    function keyOf() {
+        return "cc_luong_" + (document.getElementById("monthPicker").value || "2026-10");
+    }
+    function toggleConfig() {
+        const el = document.getElementById("configBody");
+        el.style.display = (el.style.display === "none") ? "grid" : "none";
+    }
+
+    function genMonth(ym) {
+        const [y, m] = ym.split("-").map(Number);
+        const count = new Date(y, m, 0).getDate();
+        const res = [];
+        for (let d = 1; d <= count; d++) {
+            const dt = new Date(y, m - 1, d);
+            const wd = dt.getDay();
+            res.push({
+                dateStr: `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`,
+                wdName: WD[wd],
+                isSun: wd === 0,
+                work: wd === 0 ? "0" : "1",
+                otNorm: 0,
+                otSun: 0,
+                night: 0
+            });
+        }
+        return res;
+    }
+
+    function renderDays() {
+        const wrap = document.getElementById("daysList");
+        wrap.innerHTML = items.map((it, i) => `
+            <div class="day-card ${it.isSun ? "sun" : ""}">
+                <div class="day-top">
+                    <span class="day-date">${it.dateStr} (${it.wdName})</span>
+                    <select onchange="upd(${i}, 'work', this.value)">
+                        <option value="1" ${it.work === "1" ? "selected" : ""}>Đủ công (1)</option>
+                        <option value="0.5" ${it.work === "0.5" ? "selected" : ""}>Nửa công (0.5)</option>
+                        <option value="0" ${it.work === "0" ? "selected" : ""}>Nghỉ (0)</option>
+                    </select>
+                </div>
+                <div class="day-inputs">
+                    <div class="mini-field">
+                        <span>OT thường (h)</span>
+                        <input type="number" min="0" step="0.5" value="${it.otNorm}" onchange="upd(${i}, 'otNorm', parseFloat(this.value)||0)">
+                        <div class="quick-add">
+                            <button class="btn-mini" onclick="addHr(${i}, 'otNorm', 1)">+1h</button>
+                            <button class="btn-mini" onclick="addHr(${i}, 'otNorm', 2)">+2h</button>
+                        </div>
+                    </div>
+                    <div class="mini-field">
+                        <span>OT CN (h)</span>
+                        <input type="number" min="0" step="0.5" value="${it.otSun}" onchange="upd(${i}, 'otSun', parseFloat(this.value)||0)">
+                        <div class="quick-add">
+                            <button class="btn-mini" onclick="addHr(${i}, 'otSun', 4)">+4h</button>
+                            <button class="btn-mini" onclick="addHr(${i}, 'otSun', 8)">+8h</button>
+                        </div>
+                    </div>
+                    <div class="mini-field">
+                        <span>Ca đêm (h)</span>
+                        <input type="number" min="0" step="0.5" value="${it.night}" onchange="upd(${i}, 'night', parseFloat(this.value)||0)">
+                        <div class="quick-add">
+                            <button class="btn-mini" onclick="addHr(${i}, 'night', 7)">+7h</button>
+                            <button class="btn-mini" onclick="addHr(${i}, 'night', 8)">+8h</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join("");
+    }
+
+    function upd(i, k, v) {
+        items[i][k] = v;
+        calc();
+    }
+
+    function addHr(i, k, delta) {
+        items[i][k] = (parseFloat(items[i][k]) || 0) + delta;
+        renderDays();
+        calc();
+    }
+
+    function fillWorkdays() {
+        items = items.map(it => ({ ...it, work: it.isSun ? "0" : "1" }));
+        renderDays();
+        calc();
+    }
+
+    function calc() {
+        const base = num("cBase");
+        const ins = num("cIns");
+        const hrRate = num("cHour");
+        const std = parseFloat(document.getElementById("cStd").value) || 26;
+        const allow = num("cAllow");
+        const ded = num("cDed");
+
+        let days = 0, otN = 0, otS = 0, ng = 0;
+        for (const it of items) {
+            days += parseFloat(it.work) || 0;
+            otN += parseFloat(it.otNorm) || 0;
+            otS += parseFloat(it.otSun) || 0;
+            ng += parseFloat(it.night) || 0;
+        }
+
+        const workPay = base * (days / std);
+        const otPay = (hrRate * 1.5 * otN) + (hrRate * 2.0 * otS) + (hrRate * 0.3 * ng);
+        const insDed = ins * 0.105;
+        const net = workPay + allow + otPay - insDed - ded;
+
+        document.getElementById("sDays").textContent = days;
+        document.getElementById("sHours").textContent = `${otN + otS}h OT / ${ng}h đêm`;
+        document.getElementById("sBaseAll").textContent = money(workPay + allow);
+        document.getElementById("sOtAll").textContent = money(otPay);
+        document.getElementById("sNet").textContent = money(net);
+    }
+
+    function saveMonth() {
+        const payload = {
+            cfg: {
+                cBase: document.getElementById("cBase").value,
+                cIns: document.getElementById("cIns").value,
+                cHour: document.getElementById("cHour").value,
+                cStd: document.getElementById("cStd").value,
+                cAllow: document.getElementById("cAllow").value,
+                cDed: document.getElementById("cDed").value
+            },
+            items
+        };
+        localStorage.setItem(keyOf(), JSON.stringify(payload));
+        alert("Đã lưu dữ liệu tháng " + document.getElementById("monthPicker").value);
+    }
+
+    function loadMonth() {
+        const ym = document.getElementById("monthPicker").value || "2026-10";
+        const raw = localStorage.getItem(keyOf());
+        if (raw) {
+            const p = JSON.parse(raw);
+            if (p.cfg) {
+                for (const k in p.cfg) {
+                    if (document.getElementById(k)) document.getElementById(k).value = p.cfg[k];
+                }
+            }
+            items = p.items || genMonth(ym);
+        } else {
+            items = genMonth(ym);
+        }
+        renderDays();
+        calc();
+    }
+
+    loadMonth();
+</script>
+</body>
+</html>
