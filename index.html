@@ -31,7 +31,7 @@
         button { padding: 9px 12px; border: none; font-weight: 600; cursor: pointer; }
         .btn-primary { background: var(--primary); color: #fff; }
         .btn-primary:active { background: var(--primary-dark); }
-        .btn-soft { background: #e2e8f0; color: var(--text); }
+        .btn-danger { background: #fee2e2; color: #b91c1c; }
         .btn-mini { padding: 5px 8px; font-size: 0.78rem; background: #eff6ff; color: var(--primary); border: 1px solid #bfdbfe; }
 
         .summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
@@ -50,9 +50,11 @@
         .sub-total-bar { margin-top: 10px; padding: 10px 12px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; display: flex; justify-content: space-between; font-weight: 700; font-size: 0.92rem; }
 
         .day-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #fafcff; }
+        .day-card.active-day { background: #f0fdf4; border-color: #bbf7d0; }
         .day-card.sun { background: #fff7ed; border-color: #fed7aa; }
         .day-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
         .day-date { font-weight: 700; font-size: 0.95rem; }
+        .day-pay { font-size: 0.82rem; font-weight: 700; color: var(--primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
         .day-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
         .mini-field { display: flex; flex-direction: column; }
         .mini-field span { font-size: 0.74rem; color: var(--muted); margin-bottom: 3px; }
@@ -64,17 +66,17 @@
 <div class="app">
     <div class="header">
         <h1>Chấm Công & Tính Lương</h1>
-        <p class="sub">Tối ưu cho điện thoại • Tự lưu dữ liệu theo từng tháng</p>
+        <p class="sub">Chưa chấm công = 0 VNĐ • Chấm tới đâu tính tới đó</p>
         <div class="toolbar">
             <input type="month" id="monthPicker" value="2026-10" onchange="loadMonth()">
-            <button class="btn-soft" onclick="fillWorkdays()">Điền công T2-T7</button>
+            <button class="btn-danger" onclick="resetMonth()">Đặt lại (0 công)</button>
             <button class="btn-primary" onclick="saveMonth()">Lưu tháng</button>
         </div>
     </div>
 
     <div class="summary">
         <div class="box">
-            <div class="label">Tổng ngày công</div>
+            <div class="label">Tổng ngày công đã chấm</div>
             <div class="val" id="sDays">0</div>
         </div>
         <div class="box">
@@ -82,23 +84,23 @@
             <div class="val" id="sHours">0h</div>
         </div>
         <div class="box">
-            <div class="label">Lương ngày công</div>
-            <div class="val" id="sWorkPay">0</div>
+            <div class="label">Lương theo ngày công</div>
+            <div class="val" id="sWorkPay">0 VNĐ</div>
         </div>
         <div class="box">
-            <div class="label">Tổng phụ cấp & thưởng</div>
-            <div class="val" id="sAllowTotal">0</div>
+            <div class="label">Phụ cấp & thưởng tính được</div>
+            <div class="val" id="sAllowTotal">0 VNĐ</div>
         </div>
         <div class="box">
             <div class="label">Tiền OT & Ca đêm</div>
-            <div class="val" id="sOtAll">0</div>
+            <div class="val" id="sOtAll">0 VNĐ</div>
         </div>
         <div class="box">
-            <div class="label">Tổng khấu trừ (BHXH + Phí CĐ)</div>
-            <div class="val" id="sDedAll">0</div>
+            <div class="label">Khấu trừ (BHXH + Phí CĐ)</div>
+            <div class="val" id="sDedAll">0 VNĐ</div>
         </div>
         <div class="box total">
-            <div class="label">Thực lĩnh ước tính</div>
+            <div class="label">Thực lĩnh hiện tại</div>
             <div class="val" id="sNet">0 VNĐ</div>
         </div>
     </div>
@@ -110,70 +112,70 @@
         </div>
         <div id="configBody" class="grid-2">
             <div class="field">
-                <label>Lương cơ bản (VNĐ)</label>
-                <input type="text" id="cBase" value="5,600,000" onkeyup="fmtInput(this); calc();">
+                <label>Lương cơ bản tháng chuẩn (VNĐ)</label>
+                <input type="text" id="cBase" value="5,600,000" onkeyup="fmtInput(this); recalcAll();">
             </div>
             <div class="field">
-                <label>Lương đóng BHXH (VNĐ)</label>
-                <input type="text" id="cIns" value="7,400,000" onkeyup="fmtInput(this); calc();">
+                <label>Mức lương đóng BHXH (VNĐ)</label>
+                <input type="text" id="cIns" value="7,400,000" onkeyup="fmtInput(this); recalcAll();">
             </div>
             <div class="field">
                 <label>Đơn giá 1h làm thường (VNĐ)</label>
-                <input type="text" id="cHour" value="37,000" onkeyup="fmtInput(this); calc();">
+                <input type="text" id="cHour" value="37,000" onkeyup="fmtInput(this); recalcAll();">
             </div>
             <div class="field">
-                <label>Ngày công chuẩn</label>
-                <input type="number" id="cStd" value="26" min="1" max="31" step="0.5" onchange="calc()">
+                <label>Ngày công chuẩn tháng</label>
+                <input type="number" id="cStd" value="26" min="1" max="31" step="0.5" onchange="recalcAll()">
             </div>
             <div class="field">
                 <label>Phí công đoàn / Khấu trừ khác (VNĐ)</label>
-                <input type="text" id="cDed" value="30,000" onkeyup="fmtInput(this); calc();">
+                <input type="text" id="cDed" value="30,000" onkeyup="fmtInput(this); recalcAll();">
             </div>
         </div>
     </div>
 
     <div class="panel">
         <div class="panel-title">
-            <span>2. Chi tiết phụ cấp & thưởng</span>
+            <span>2. Chi tiết phụ cấp & thưởng (mức tháng chuẩn)</span>
             <button class="btn-mini" onclick="toggleSection('allowBody')">Ẩn / Hiện</button>
         </div>
         <div id="allowBody">
             <div class="grid-2">
                 <div class="field">
                     <label>TC nhà ở (VNĐ)</label>
-                    <input type="text" id="aHouse" value="400,000" onkeyup="fmtInput(this); calc();">
+                    <input type="text" id="aHouse" value="400,000" onkeyup="fmtInput(this); recalcAll();">
                 </div>
                 <div class="field">
                     <label>TC đi lại (VNĐ)</label>
-                    <input type="text" id="aTravel" value="300,000" onkeyup="fmtInput(this); calc();">
+                    <input type="text" id="aTravel" value="300,000" onkeyup="fmtInput(this); recalcAll();">
                 </div>
                 <div class="field">
                     <label>Thưởng chuyên cần (VNĐ)</label>
-                    <input type="text" id="aAttend" value="600,000" onkeyup="fmtInput(this); calc();">
+                    <input type="text" id="aAttend" value="600,000" onkeyup="fmtInput(this); recalcAll();">
                 </div>
                 <div class="field">
                     <label>TC kỹ thuật (VNĐ)</label>
-                    <input type="text" id="aTech" value="1,600,000" onkeyup="fmtInput(this); calc();">
+                    <input type="text" id="aTech" value="1,600,000" onkeyup="fmtInput(this); recalcAll();">
                 </div>
                 <div class="field">
                     <label>TC thâm niên (VNĐ)</label>
-                    <input type="text" id="aSenior" value="200,000" onkeyup="fmtInput(this); calc();">
+                    <input type="text" id="aSenior" value="200,000" onkeyup="fmtInput(this); recalcAll();">
                 </div>
                 <div class="field">
                     <label>TC sản xuất (VNĐ)</label>
-                    <input type="text" id="aProd" value="686,350" onkeyup="fmtInput(this); calc();">
+                    <input type="text" id="aProd" value="686,350" onkeyup="fmtInput(this); recalcAll();">
                 </div>
                 <div class="field">
                     <label>Thưởng ca B (VNĐ)</label>
-                    <input type="text" id="aShiftB" value="296,000" onkeyup="fmtInput(this); calc();">
+                    <input type="text" id="aShiftB" value="296,000" onkeyup="fmtInput(this); recalcAll();">
                 </div>
                 <div class="field">
                     <label>Thưởng / Phụ cấp khác (VNĐ)</label>
-                    <input type="text" id="aOther" value="0" onkeyup="fmtInput(this); calc();">
+                    <input type="text" id="aOther" value="0" onkeyup="fmtInput(this); recalcAll();">
                 </div>
             </div>
             <div class="sub-total-bar">
-                <span>Cộng tổng phụ cấp & thưởng:</span>
+                <span>Mức phụ cấp & thưởng chuẩn:</span>
                 <span id="allowSubTotal">4,082,350 VNĐ</span>
             </div>
         </div>
@@ -202,7 +204,7 @@
         return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " VNĐ";
     }
     function keyOf() {
-        return "cc_luong_v2_" + (document.getElementById("monthPicker").value || "2026-10");
+        return "cc_luong_v4_" + (document.getElementById("monthPicker").value || "2026-10");
     }
     function toggleSection(id) {
         const el = document.getElementById(id);
@@ -220,7 +222,7 @@
                 dateStr: `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`,
                 wdName: WD[wd],
                 isSun: wd === 0,
-                work: wd === 0 ? "0" : "1",
+                work: "0",
                 otNorm: 0,
                 otSun: 0,
                 night: 0
@@ -229,16 +231,36 @@
         return res;
     }
 
+    function getDayEarned(it, dailyRate, hrRate) {
+        const w = parseFloat(it.work) || 0;
+        const otN = parseFloat(it.otNorm) || 0;
+        const otS = parseFloat(it.otSun) || 0;
+        const ng = parseFloat(it.night) || 0;
+        return (dailyRate * w) + (hrRate * 1.5 * otN) + (hrRate * 2.0 * otS) + (hrRate * 0.3 * ng);
+    }
+
     function renderDays() {
+        const base = num("cBase");
+        const std = parseFloat(document.getElementById("cStd").value) || 26;
+        const hrRate = num("cHour");
+        const dailyRate = base / std;
+
         const wrap = document.getElementById("daysList");
-        wrap.innerHTML = items.map((it, i) => `
-            <div class="day-card ${it.isSun ? "sun" : ""}">
+        wrap.innerHTML = items.map((it, i) => {
+            const w = parseFloat(it.work) || 0;
+            const hasActivity = w > 0 || (it.otNorm > 0) || (it.otSun > 0) || (it.night > 0);
+            const dayEarned = getDayEarned(it, dailyRate, hrRate);
+            const cardClass = it.isSun ? "sun" : (hasActivity ? "active-day" : "");
+
+            return `
+            <div class="day-card ${cardClass}">
                 <div class="day-top">
                     <span class="day-date">${it.dateStr} (${it.wdName})</span>
+                    <span class="day-pay">+${money(dayEarned)}</span>
                     <select onchange="upd(${i}, 'work', this.value)">
-                        <option value="1" ${it.work === "1" ? "selected" : ""}>Đủ công (1)</option>
-                        <option value="0.5" ${it.work === "0.5" ? "selected" : ""}>Nửa công (0.5)</option>
                         <option value="0" ${it.work === "0" ? "selected" : ""}>Nghỉ (0)</option>
+                        <option value="0.5" ${it.work === "0.5" ? "selected" : ""}>Nửa công (0.5)</option>
+                        <option value="1" ${it.work === "1" ? "selected" : ""}>Đủ công (1)</option>
                     </select>
                 </div>
                 <div class="day-inputs">
@@ -268,37 +290,41 @@
                     </div>
                 </div>
             </div>
-        `).join("");
+        `;
+        }).join("");
     }
 
     function upd(i, k, v) {
         items[i][k] = v;
-        calc();
+        renderDays();
+        recalcAll();
     }
 
     function addHr(i, k, delta) {
         items[i][k] = (parseFloat(items[i][k]) || 0) + delta;
         renderDays();
-        calc();
+        recalcAll();
     }
 
-    function fillWorkdays() {
-        items = items.map(it => ({ ...it, work: it.isSun ? "0" : "1" }));
+    function resetMonth() {
+        const ym = document.getElementById("monthPicker").value || "2026-10";
+        items = genMonth(ym);
         renderDays();
-        calc();
+        recalcAll();
     }
 
-    function calc() {
+    function recalcAll() {
         const base = num("cBase");
         const ins = num("cIns");
         const hrRate = num("cHour");
         const std = parseFloat(document.getElementById("cStd").value) || 26;
         const ded = num("cDed");
 
-        let allowTotal = 0;
+        let allowStdTotal = 0;
         for (const id of ALLOW_IDS) {
-            allowTotal += num(id);
+            allowStdTotal += num(id);
         }
+        document.getElementById("allowSubTotal").textContent = money(allowStdTotal);
 
         let days = 0, otN = 0, otS = 0, ng = 0;
         for (const it of items) {
@@ -308,17 +334,19 @@
             ng += parseFloat(it.night) || 0;
         }
 
-        const workPay = base * (days / std);
-        const otPay = (hrRate * 1.5 * otN) + (hrRate * 2.0 * otS) + (hrRate * 0.3 * ng);
-        const insDed = ins * 0.105;
-        const totalDed = insDed + ded;
-        const net = workPay + allowTotal + otPay - totalDed;
+        const hasAnyWork = days > 0 || otN > 0 || otS > 0 || ng > 0;
+        const ratio = days / std;
 
-        document.getElementById("allowSubTotal").textContent = money(allowTotal);
+        const workPay = base * ratio;
+        const allowEarned = allowStdTotal * ratio;
+        const otPay = (hrRate * 1.5 * otN) + (hrRate * 2.0 * otS) + (hrRate * 0.3 * ng);
+        const totalDed = hasAnyWork ? ((ins * 0.105) + ded) : 0;
+        const net = hasAnyWork ? Math.max(0, workPay + allowEarned + otPay - totalDed) : 0;
+
         document.getElementById("sDays").textContent = days;
         document.getElementById("sHours").textContent = `${otN + otS}h OT / ${ng}h đêm`;
         document.getElementById("sWorkPay").textContent = money(workPay);
-        document.getElementById("sAllowTotal").textContent = money(allowTotal);
+        document.getElementById("sAllowTotal").textContent = money(allowEarned);
         document.getElementById("sOtAll").textContent = money(otPay);
         document.getElementById("sDedAll").textContent = money(totalDed);
         document.getElementById("sNet").textContent = money(net);
@@ -350,7 +378,7 @@
             items = genMonth(ym);
         }
         renderDays();
-        calc();
+        recalcAll();
     }
 
     loadMonth();
