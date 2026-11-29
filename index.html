@@ -29,6 +29,7 @@
         input[type="month"], input[type="text"], input[type="number"], select {
             padding: 9px 10px; border: 1px solid var(--border); background: #fff; color: var(--text);
         }
+        input:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
         button { padding: 9px 12px; border: none; font-weight: 600; cursor: pointer; }
         .btn-primary { background: var(--primary); color: #fff; }
         .btn-primary:active { background: var(--primary-dark); }
@@ -188,8 +189,8 @@
                     <input type="text" id="aProd" value="686,350" onkeyup="fmtInput(this); recalcAll();">
                 </div>
                 <div class="field">
-                    <label>Thưởng ca B (VNĐ)</label>
-                    <input type="text" id="aShiftB" value="296,000" onkeyup="fmtInput(this); recalcAll();">
+                    <label id="aShiftBLabel">Thưởng ca B (chỉ tính khi có Ca B)</label>
+                    <input type="text" id="aShiftB" value="0" disabled onkeyup="onShiftBInput(this);">
                 </div>
                 <div class="field">
                     <label>Thưởng / Phụ cấp khác (VNĐ)</label>
@@ -198,7 +199,7 @@
             </div>
             <div class="sub-total-bar">
                 <span>Mức phụ cấp & thưởng chuẩn:</span>
-                <span id="allowSubTotal">4,082,350 VNĐ</span>
+                <span id="allowSubTotal">3,786,350 VNĐ</span>
             </div>
         </div>
     </div>
@@ -212,19 +213,28 @@
 <script>
     const WD = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
     const PRORATED_ALLOW_IDS = ["aHouse", "aTravel", "aTech", "aSenior", "aProd", "aOther"];
-    const ALLOW_IDS = [...PRORATED_ALLOW_IDS, "aAttend", "aShiftB"];
-    const ALL_CFG_IDS = ["cBase", "cIns", "cHour", "cStd", "cDed", ...ALLOW_IDS];
+    const BASE_ALLOW_IDS = [...PRORATED_ALLOW_IDS, "aAttend"];
+    const ALL_CFG_IDS = ["cBase", "cIns", "cHour", "cStd", "cDed", ...BASE_ALLOW_IDS];
+    let shiftBRate = 296000;
     let items = [];
 
+    function fmtNum(n) {
+        return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
     function fmtInput(el) {
         const d = el.value.replace(/\D/g, "");
         el.value = d.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+    function onShiftBInput(el) {
+        fmtInput(el);
+        shiftBRate = Number(el.value.replace(/,/g, "")) || 0;
+        recalcAll();
     }
     function num(id) {
         return Number(document.getElementById(id).value.replace(/,/g, "")) || 0;
     }
     function money(n) {
-        return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " VNĐ";
+        return fmtNum(n) + " VNĐ";
     }
     function keyOf() {
         return "cc_luong_v7_" + (document.getElementById("monthPicker").value || "2026-10");
@@ -247,7 +257,6 @@
         return 0;
     }
 
-    // Kiểm tra xem ngày thứ i có bị khóa do Chủ nhật ngay trước đó làm Ca B hay không
     function isLockedByPrevCaB(i) {
         if (i <= 0) return false;
         const prev = items[i - 1];
@@ -367,7 +376,6 @@
         if (isLockedByPrevCaB(i)) return;
         items[i][k] = v;
 
-        // Nếu Chủ nhật chọn Làm Ca B -> tự động xóa dữ liệu ngày Thứ 2 ngay sau đó
         if (k === "workType" && v === "ca_b" && i + 1 < items.length) {
             items[i + 1].workType = "none";
             items[i + 1].otNorm = 0;
@@ -400,13 +408,6 @@
         const std = parseFloat(document.getElementById("cStd").value) || 25;
         const ded = num("cDed");
 
-        let allowStdTotal = 0;
-        for (const id of ALLOW_IDS) allowStdTotal += num(id);
-        document.getElementById("allowSubTotal").textContent = money(allowStdTotal);
-
-        let proratedStd = 0;
-        for (const id of PRORATED_ALLOW_IDS) proratedStd += num(id);
-
         let days = 0, caBDays = 0, unpaidLoseDays = 0, otN = 0, otS = 0, ng = 0;
         for (let i = 0; i < items.length; i++) {
             if (isLockedByPrevCaB(i)) continue;
@@ -419,13 +420,36 @@
             ng += parseFloat(it.night) || 0;
         }
 
+        // Chỉ hiện tiền thưởng Ca B khi bảng chấm công có ít nhất 1 ngày Ca B
+        const shiftBInput = document.getElementById("aShiftB");
+        const shiftBLabel = document.getElementById("aShiftBLabel");
+        if (caBDays > 0) {
+            shiftBInput.disabled = false;
+            if (document.activeElement !== shiftBInput) {
+                shiftBInput.value = fmtNum(shiftBRate);
+            }
+            shiftBLabel.textContent = "Thưởng ca B (VNĐ)";
+        } else {
+            shiftBInput.disabled = true;
+            shiftBInput.value = "0";
+            shiftBLabel.textContent = "Thưởng ca B (chỉ tính khi có Ca B)";
+        }
+
+        let allowStdTotal = 0;
+        for (const id of BASE_ALLOW_IDS) allowStdTotal += num(id);
+        const shiftBEarned = caBDays > 0 ? shiftBRate : 0;
+        allowStdTotal += shiftBEarned;
+        document.getElementById("allowSubTotal").textContent = money(allowStdTotal);
+
+        let proratedStd = 0;
+        for (const id of PRORATED_ALLOW_IDS) proratedStd += num(id);
+
         const hasAnyWork = days > 0 || otN > 0 || otS > 0 || ng > 0;
         const ratio = days / std;
 
         const workPay = base * ratio;
         const otherAllowEarned = proratedStd * ratio;
         const attendEarned = (days > 0 && unpaidLoseDays === 0) ? num("aAttend") : 0;
-        const shiftBEarned = (caBDays > 0) ? num("aShiftB") : 0;
         const allowEarned = otherAllowEarned + attendEarned + shiftBEarned;
 
         const otPay = (hrRate * 1.5 * otN) + (hrRate * 2.0 * otS) + (hrRate * 0.3 * ng);
@@ -448,7 +472,7 @@
         for (const id of ALL_CFG_IDS) {
             cfg[id] = document.getElementById(id).value;
         }
-        localStorage.setItem(keyOf(), JSON.stringify({ cfg, items }));
+        localStorage.setItem(keyOf(), JSON.stringify({ cfg, shiftBRate, items }));
         alert("Đã lưu dữ liệu kỳ chốt ngày 25 (" + document.getElementById("monthPicker").value + ")");
     }
 
@@ -458,6 +482,9 @@
         const raw = localStorage.getItem(keyOf());
         if (raw) {
             const p = JSON.parse(raw);
+            if (p.shiftBRate !== undefined) {
+                shiftBRate = Number(p.shiftBRate) || 296000;
+            }
             if (p.cfg) {
                 for (const id of ALL_CFG_IDS) {
                     if (p.cfg[id] !== undefined && document.getElementById(id)) {
