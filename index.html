@@ -159,17 +159,17 @@
 
     <div class="panel">
         <div class="panel-title">
-            <span>2. Chi tiết phụ cấp & thưởng (mức tháng chuẩn)</span>
+            <span>2. Chi tiết trợ cấp & thưởng (mức tháng chuẩn)</span>
             <button class="btn-mini" onclick="toggleSection('allowBody')">Ẩn / Hiện</button>
         </div>
         <div id="allowBody">
             <div class="grid-2">
                 <div class="field">
-                    <label>TC nhà ở (VNĐ)</label>
+                    <label>Trợ cấp nhà ở (VNĐ)</label>
                     <input type="text" id="aHouse" value="400,000" onkeyup="fmtInput(this); recalcAll();">
                 </div>
                 <div class="field">
-                    <label>TC đi lại (VNĐ)</label>
+                    <label>Trợ cấp đi lại (VNĐ)</label>
                     <input type="text" id="aTravel" value="300,000" onkeyup="fmtInput(this); recalcAll();">
                 </div>
                 <div class="field">
@@ -177,16 +177,12 @@
                     <input type="text" id="aAttend" value="600,000" onkeyup="fmtInput(this); recalcAll();">
                 </div>
                 <div class="field">
-                    <label>TC kỹ thuật (VNĐ)</label>
+                    <label>Trợ cấp kỹ thuật (VNĐ)</label>
                     <input type="text" id="aTech" value="1,600,000" onkeyup="fmtInput(this); recalcAll();">
                 </div>
                 <div class="field">
-                    <label>TC thâm niên (VNĐ)</label>
+                    <label>Trợ cấp thâm niên (VNĐ)</label>
                     <input type="text" id="aSenior" value="200,000" onkeyup="fmtInput(this); recalcAll();">
-                </div>
-                <div class="field">
-                    <label>TC sản xuất (VNĐ)</label>
-                    <input type="text" id="aProd" value="686,350" onkeyup="fmtInput(this); recalcAll();">
                 </div>
                 <div class="field">
                     <label id="aShiftBLabel">Thưởng ca B (chỉ tính khi có Ca B)</label>
@@ -198,8 +194,8 @@
                 </div>
             </div>
             <div class="sub-total-bar">
-                <span>Mức phụ cấp & thưởng chuẩn:</span>
-                <span id="allowSubTotal">3,786,350 VNĐ</span>
+                <span>Mức trợ cấp & thưởng chuẩn:</span>
+                <span id="allowSubTotal">3,100,000 VNĐ</span>
             </div>
         </div>
     </div>
@@ -212,7 +208,7 @@
 
 <script>
     const WD = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
-    const PRORATED_ALLOW_IDS = ["aHouse", "aTravel", "aTech", "aSenior", "aProd", "aOther"];
+    const PRORATED_ALLOW_IDS = ["aHouse", "aTravel", "aTech", "aSenior", "aOther"];
     const BASE_ALLOW_IDS = [...PRORATED_ALLOW_IDS, "aAttend"];
     const ALL_CFG_IDS = ["cBase", "cIns", "cHour", "cStd", "cDed", ...BASE_ALLOW_IDS];
     let shiftBRate = 296000;
@@ -431,7 +427,6 @@
             ng += parseFloat(it.night) || 0;
         }
 
-        // Thưởng Ca B nhân theo số ngày Ca B thực tế
         const shiftBEarned = caBDays * shiftBRate;
         const shiftBInput = document.getElementById("aShiftB");
         const shiftBLabel = document.getElementById("aShiftBLabel");
