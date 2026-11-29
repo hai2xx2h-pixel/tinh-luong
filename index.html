@@ -34,7 +34,7 @@
         .btn-primary { background: var(--primary); color: #fff; }
         .btn-primary:active { background: var(--primary-dark); }
         .btn-danger { background: #fee2e2; color: #b91c1c; }
-        .btn-mini { padding: 5px 8px; font-size: 0.78rem; background: #eff6ff; color: var(--primary); border: 1px solid #bfdbfe; }
+        .btn-mini { padding: 5px 7px; font-size: 0.76rem; background: #eff6ff; color: var(--primary); border: 1px solid #bfdbfe; }
 
         .summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
         .box { background: var(--card); padding: 12px; border-radius: 12px; border: 1px solid var(--border); }
@@ -81,7 +81,7 @@
         .mini-field { display: flex; flex-direction: column; }
         .mini-field span { font-size: 0.74rem; color: var(--muted); margin-bottom: 3px; }
         .mini-field input { width: 100%; padding: 7px 8px; font-size: 0.9rem; }
-        .quick-add { display: flex; gap: 6px; margin-top: 4px; }
+        .quick-add { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
     </style>
 </head>
 <body>
@@ -148,7 +148,7 @@
             </div>
             <div class="field">
                 <label>Ngày công chuẩn tháng</label>
-                <input type="number" id="cStd" value="25" min="1" max="31" step="0.5" onchange="recalcAll()">
+                <input type="number" id="cStd" value="26" min="1" max="31" step="0.5" onchange="recalcAll()">
             </div>
             <div class="field">
                 <label>Phí công đoàn / Khấu trừ khác (VNĐ)</label>
@@ -306,7 +306,7 @@
 
     function renderDays() {
         const base = num("cBase");
-        const std = parseFloat(document.getElementById("cStd").value) || 25;
+        const std = parseFloat(document.getElementById("cStd").value) || 26;
         const hrRate = num("cHour");
         const dailyRate = base / std;
 
@@ -353,6 +353,7 @@
                         <span>OT thường (h)</span>
                         <input type="number" min="0" step="0.5" value="${isLocked ? 0 : it.otNorm}" ${dis} onchange="upd(${i}, 'otNorm', parseFloat(this.value)||0)">
                         <div class="quick-add">
+                            <button class="btn-mini" ${dis} onclick="addHr(${i}, 'otNorm', 0.5)">+0.5h</button>
                             <button class="btn-mini" ${dis} onclick="addHr(${i}, 'otNorm', 1)">+1h</button>
                             <button class="btn-mini" ${dis} onclick="addHr(${i}, 'otNorm', 2)">+2h</button>
                         </div>
@@ -361,6 +362,7 @@
                         <span>OT ngày nghỉ (h)</span>
                         <input type="number" min="0" step="0.5" value="${isLocked ? 0 : it.otSun}" ${dis} onchange="upd(${i}, 'otSun', parseFloat(this.value)||0)">
                         <div class="quick-add">
+                            <button class="btn-mini" ${dis} onclick="addHr(${i}, 'otSun', 0.5)">+0.5h</button>
                             <button class="btn-mini" ${dis} onclick="addHr(${i}, 'otSun', 4)">+4h</button>
                             <button class="btn-mini" ${dis} onclick="addHr(${i}, 'otSun', 8)">+8h</button>
                         </div>
@@ -412,7 +414,7 @@
         const base = num("cBase");
         const ins = num("cIns");
         const hrRate = num("cHour");
-        const std = parseFloat(document.getElementById("cStd").value) || 25;
+        const std = parseFloat(document.getElementById("cStd").value) || 26;
         const ded = num("cDed");
 
         let days = 0, caBDays = 0, unpaidLoseDays = 0, otN = 0, otS = 0, ng = 0;
