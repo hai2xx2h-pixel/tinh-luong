@@ -225,9 +225,20 @@
         const d = el.value.replace(/\D/g, "");
         el.value = d.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     }
+    function getCaBDaysCount() {
+        let count = 0;
+        for (let i = 0; i < items.length; i++) {
+            if (!isLockedByPrevCaB(i) && items[i].workType === "ca_b") count += 1;
+        }
+        return count;
+    }
     function onShiftBInput(el) {
         fmtInput(el);
-        shiftBRate = Number(el.value.replace(/,/g, "")) || 0;
+        const caBDays = getCaBDaysCount();
+        const totalVal = Number(el.value.replace(/,/g, "")) || 0;
+        if (caBDays > 0) {
+            shiftBRate = totalVal / caBDays;
+        }
         recalcAll();
     }
     function num(id) {
@@ -420,15 +431,16 @@
             ng += parseFloat(it.night) || 0;
         }
 
-        // Chỉ hiện tiền thưởng Ca B khi bảng chấm công có ít nhất 1 ngày Ca B
+        // Thưởng Ca B nhân theo số ngày Ca B thực tế
+        const shiftBEarned = caBDays * shiftBRate;
         const shiftBInput = document.getElementById("aShiftB");
         const shiftBLabel = document.getElementById("aShiftBLabel");
         if (caBDays > 0) {
             shiftBInput.disabled = false;
             if (document.activeElement !== shiftBInput) {
-                shiftBInput.value = fmtNum(shiftBRate);
+                shiftBInput.value = fmtNum(shiftBEarned);
             }
-            shiftBLabel.textContent = "Thưởng ca B (VNĐ)";
+            shiftBLabel.textContent = `Thưởng ca B (${caBDays} ngày × ${fmtNum(shiftBRate)})`;
         } else {
             shiftBInput.disabled = true;
             shiftBInput.value = "0";
@@ -437,7 +449,6 @@
 
         let allowStdTotal = 0;
         for (const id of BASE_ALLOW_IDS) allowStdTotal += num(id);
-        const shiftBEarned = caBDays > 0 ? shiftBRate : 0;
         allowStdTotal += shiftBEarned;
         document.getElementById("allowSubTotal").textContent = money(allowStdTotal);
 
