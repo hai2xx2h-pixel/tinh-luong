@@ -514,56 +514,7 @@ Conversation Log
 </body>
 </html>
 
-Mình đã nhận được mã nguồn ứng dụng Chấm Công & Tính Lương của bạn. Bạn muốn mình hỗ trợ gì với file này?
 
-Ví dụ:
-
-Chỉnh sửa công thức tính lương / phụ cấp / OT / Ca B (thay đổi hệ số, điều kiện chuyên cần, BHXH, thuế TNCN...).
-Thêm tính năng mới (chấm công nhanh cả tháng, xuất/nhập dữ liệu Excel/JSON, tính ngày lễ 300%, tự động lưu không cần bấm nút...).
-Sửa lỗi hoặc tối ưu giao diện trên điện thoại / máy tính.
-Tạo dự án & chạy thử trực tiếp trên trình duyệt.
-
-Bạn cho mình biết yêu cầu cụ thể nhé!
-
-hãy giúp tôi sửa đoạn code nầy 
-
-Bạn muốn sửa phần nào trong đoạn code Chấm Công & Tính Lương này? (Hoặc nhập chi tiết yêu cầu của bạn vào mục Khác/Other)
-
-No answer provided
-
-Chỉnh sửa công thức tính lương / phụ cấp / OT / Ca B (thay đổi hệ số, điều kiện chuyên cần, BHXH, thuế TNCN...).
-Thêm tính năng mới (chấm công nhanh cả tháng, xuất/nhập dữ liệu Excel/JSON, tính ngày lễ 300%, tự động lưu không cần bấm nút...).
-
-Mình đã nâng cấp hoàn chỉnh ứng dụng và lưu tại: 👉 index.html
-
-(Gợi ý: Bạn nên chọn thư mục C:\Users\Admin\.gemini\antigravity\scratch\cham-cong-tinh-luong làm Active Workspace để tiện quản lý và chỉnh sửa tiếp).
-
-Các nâng cấp đã thực hiện
-1. Công thức tính lương, Phụ cấp, OT, Ca B, BHXH & Thuế TNCN
-Tùy chỉnh toàn bộ hệ số OT & Ca đêm: Mặc định chuẩn Luật Lao động (OT thường 1.5, OT CN 2.0, OT Lễ/Tết 3.0, Phụ cấp đêm +0.3) và có thể sửa trực tiếp trên giao diện.
-Tính nhanh đơn giá giờ: Giữ mặc định 37,000 VNĐ/h, bổ sung 2 nút tính tự động Từ Lương CB hoặc Từ Lương + Phụ cấp chia cho Công chuẩn × 8h.
-Ngày Lễ / Tết (300%): Thêm trạng thái Nghỉ Lễ/Tết hưởng lương (1 công), Đi làm ngày Lễ/Tết (tự gợi ý 8h vào ô OT Lễ 300%) và cột nhập giờ OT Lễ/Tết (300%) riêng cho từng ngày.
-Chuyên cần linh hoạt (3 chế độ):
-Mặc định: Đạt 100% khi không có ngày "Nghỉ KL mất chuyên cần".
-Bậc thang: Nghỉ KL mất CC 1 ngày trừ 50%, từ 2 ngày mất 100%.
-Theo công chuẩn: Đủ công chuẩn nhận 100%, thiếu công tính theo tỷ lệ.
-Chế độ Ca B cải tiến: Chỉnh trực tiếp đơn giá 1 ngày Ca B (296,000 VNĐ), cộng hiển thị thưởng Ca B ngay trên thẻ ngày Chủ Nhật, và có tùy chọn bật/tắt tự động khóa ngày Thứ 2 nghỉ bù.
-BHXH & Thuế TNCN lũy tiến:
-Chỉnh được tỷ lệ trích BHXH (10.5%) + tùy chọn miễn trừ BHXH khi nghỉ không lương ≥ 14 ngày.
-Tự động tính Thuế TNCN 7 bậc lũy tiến (tự động miễn thuế phần chênh lệch OT vượt 100% và phụ cấp ca đêm theo đúng quy định, hỗ trợ giảm trừ bản thân 11,000,000 & người phụ thuộc 4,400,000/người).
-Bảng đối chiếu phiếu lương chi tiết (Mục 3): Liệt kê rõ từng khoản Cộng (+) / Trừ (-) từ Gross sang Net.
-2. Tính năng mới & Sửa lỗi kỹ thuật
-Tự động lưu (Auto-save): Mọi thao tác chấm công hoặc sửa cấu hình đều tự lưu ngay lập tức (kèm đồng hồ báo ✓ Đã lưu HH:MM:SS), tự động kế thừa cấu hình lương sang tháng mới và đọc được cả dữ liệu từ bản cũ (v7).
-Chấm công nhanh & Bộ lọc:
-Nút ⚡ Điền T2–T7 = Đủ công, ⚡ Điền T2–T6 = Đủ công, 📅 Chấm T2–T7 tới hôm nay, 📍 Tới hôm nay.
-Lọc ngày theo: Tất cả, Chưa chấm, Đi làm / Ca B, Có OT / Đêm, Nghỉ / Phép / Lễ, kèm ô Ghi chú từng ngày.
-Xuất / Nhập dữ liệu:
-📊 Xuất Excel (.xls): Xuất phiếu lương + bảng chấm công kẻ bảng, tô màu sẵn.
-📄 Xuất CSV: Chuẩn UTF-8 mở trực tiếp bằng Excel không lỗi font tiếng Việt.
-⬇️ Sao lưu JSON / ⬆️ Nhập JSON: Sao lưu toàn bộ các tháng để chuyển máy/điện thoại.
-Sửa lỗi bản cũ: Tự nhận diện đúng kỳ tháng hiện tại theo ngày chốt công (25, 20, 15 hoặc cuối tháng), sửa lỗi nhảy con trỏ khi gõ số tiền trên điện thoại, và cập nhật tức thời tiền +VNĐ của từng ngày khi đổi lương cơ bản/đơn giá giờ.
-
-Bạn mở file index.html để dùng thử nhé — nếu công ty bạn có quy định riêng nào cần chỉnh thêm (ví dụ cách tính OT ca đêm hoặc định mức chuyên cần riêng), cứ nhắn mình sửa ngay!
 
         if (!file) return;
         const reader = new FileReader();
